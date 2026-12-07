@@ -81,6 +81,13 @@ for the required counts, coordinates and metadata.
 The [H&E tutorial](tutorials/03_histology.ipynb) also covers extracting HIPT/UNI
 embeddings and using the resulting morphology features in spDecon.
 
+## Citation
+
+If you use **spDecon** in your research, please cite our preprint:
+
+Xu, S., Li, S., Li, S., & Song, D. (2026). **spDecon: a simple, unified model for spatial omics deconvolution.** *bioRxiv*. [doi:10.64898/2026.12.03.771269](https://doi.org/10.64898/2026.12.03.771269)
+
+
 ## License
 
 [MIT License](LICENSE). Copyright © 2026 Su Xu.
