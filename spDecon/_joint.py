@@ -27,6 +27,23 @@ def device_name(device):
     return str(device)
 
 
+def validate_labels(kind, *indexes):
+    """Check labeled axes before converting inputs to positional arrays."""
+    expected = None
+    for index in indexes:
+        if index is None:
+            continue
+        if not index.is_unique or len(index.dropna()) != len(index) or '' in index:
+            raise ValueError(f"{kind} labels must be unique and nonempty")
+        if expected is not None and not expected.equals(index):
+            raise ValueError(f"{kind} labels must match in the same order. Align inputs explicitly.")
+        expected = index
+
+
+def validate_spot_order(*inputs):
+    validate_labels("Spot", *(x.index for x in inputs if isinstance(x, (pd.DataFrame, pd.Series))))
+
+
 def validate_counts(values):
     if isinstance(values, pd.DataFrame):
         if not values.index.is_unique or not values.columns.is_unique:

@@ -8,7 +8,7 @@ import torch
 from ._numerics import simplex, em_simplex, quadratic_log_simplex
 from ._joint import (JointFit, SpatialLoss, initial_factors, validate_counts,
                      validate_edges, device_name, optimize, positive_number,
-                     spatial_pair_curvature)
+                     spatial_pair_curvature, validate_spot_order)
 
 
 def profile_mstep(counts, profiles, q, curvature, inner_cycles=5):
@@ -217,8 +217,7 @@ def fit_multisample(counts, metadata, n_components, *, effects=None, group_by=No
     y = validate_counts(counts)
     if len(metadata) != len(y):
         raise ValueError("One metadata row is required per spot")
-    if isinstance(counts, pd.DataFrame) and not counts.index.equals(metadata.index):
-        raise ValueError("Counts and metadata spot IDs/order must match")
+    validate_spot_order(counts, metadata, initial_proportions)
     group, parent, groups, subjects, a = design_matrix(metadata, group_by, subject_column)
     device = device_name(device)
     if verbose:
@@ -229,7 +228,7 @@ def fit_multisample(counts, metadata, n_components, *, effects=None, group_by=No
     if edges is None and spatial_weight:
         from .spatial import spatial_graph
         xy = metadata[['x', 'y']].to_numpy() if coordinates is None else coordinates
-        i, j, _, _ = spatial_graph(xy, metadata.section_id.to_numpy())
+        i, j, _, _ = spatial_graph(xy, metadata.section_id)
         edges = np.column_stack((i, j))
     edges = validate_edges(edges, len(y), metadata.section_id.to_numpy())
     graph = SpatialLoss(edges, None, len(y), device, spatial_weight)

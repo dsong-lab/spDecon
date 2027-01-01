@@ -1,12 +1,11 @@
 """Joint molecular and HIPT/UNI morphology reconstruction with gated spatial TV."""
 import numpy as np
-import pandas as pd
 import torch
 from scipy.optimize import nnls
 
 from ._numerics import FLOOR, simplex, simplex_mass, em_simplex, em_mass
 from ._joint import (JointFit, SpatialLoss, MolecularLoss, initial_factors, validate_counts,
-                     device_name, positive_number, optimize, spatial_pair_curvature)
+                     validate_spot_order, device_name, positive_number, optimize, spatial_pair_curvature)
 
 
 def morphology_project(h):
@@ -95,9 +94,7 @@ def fit_histology(counts, morphology, coordinates, n_components, *, sections=Non
     Explicit coefficients override calibration for the supplied parameter.
     """
     y = validate_counts(counts)
-    if isinstance(counts, pd.DataFrame) and isinstance(morphology, pd.DataFrame):
-        if not counts.index.equals(morphology.index):
-            raise ValueError('Counts and morphology spot IDs/order differ')
+    validate_spot_order(counts, morphology, coordinates, sections, initial_proportions)
     # The paired RNA-only control keeps exposure-weighted coordinate TV.
     q = np.full((len(y), 32), 1/32) if morphology is None else np.asarray(morphology, float)
     if morphology is None:

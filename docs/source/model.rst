@@ -80,9 +80,16 @@ similarity of their profiles, then averages the aligned weights and profiles acr
 three fits. Each fit contributes equally. This consensus provides the starting point
 for joint refinement of the weights and profiles with the spatial penalty.
 
-Initialization uses only the molecular measurements. The solver uses
-majorization–minimization with safeguarded extrapolation and checks stationarity to
-assess convergence.
+Initialization uses only the molecular measurements. In each initial fit and in
+the final refinement, the reference-free solver alternates between two updates.
+With the profiles :math:`B` fixed, it updates the spot weights :math:`P` by
+projected gradient descent with an Armijo line search. With :math:`P` fixed, it
+updates :math:`B` by expectation–maximization (EM). Both updates keep each row
+nonnegative and normalized to sum to one.
+
+By default, the solver declares convergence when the projected Karush–Kuhn–Tucker
+(KKT) residuals for both matrices and the relative change in the objective stay
+within their tolerances for five consecutive outer iterations.
 
 Fixed references
 ----------------

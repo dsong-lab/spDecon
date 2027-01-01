@@ -5,6 +5,7 @@ import torch
 
 from ._numerics import simplex, em_simplex
 from ._joint import (JointFit, SpatialLoss, MolecularLoss, device_name, validate_counts,
+                     validate_labels, validate_spot_order,
                      initial_factors, positive_number, optimize, spatial_pair_curvature, validate_edges)
 
 
@@ -107,8 +108,10 @@ def fit_multiomics(modalities, n_components=None, *, references=None, links=None
     frames = [isinstance(modalities[name], pd.DataFrame) for name in names]
     if any(frames) and not all(frames):
         raise ValueError('Use DataFrames for every assay or arrays for every assay')
-    if all(frames) and any(not modalities[name].index.equals(modalities[names[0]].index) for name in names):
-        raise ValueError('Paired assay spot IDs/order differ')
+    validate_spot_order(*modalities.values(), sections, initial_proportions,
+                        coordinates if edges is None and spatial_weight else None)
+    if isinstance(assay_weights, pd.Series):
+        validate_labels('Assay', pd.Index(names), assay_weights.index)
     weights = np.ones(len(names))/len(names) if assay_weights is None else np.asarray(assay_weights, float)
     if weights.shape != (len(names),) or not np.isfinite(weights).all() or (weights <= 0).any():
         raise ValueError('One positive balancing weight is required per assay')
@@ -129,6 +132,8 @@ def fit_multiomics(modalities, n_components=None, *, references=None, links=None
             raise ValueError('Fixed-reference multi-omics has no learned delta; eta must be zero')
         from .reference import _validate
         k = len(references[names[0]])
+        if isinstance(initial_proportions, pd.DataFrame) and isinstance(references[names[0]], pd.DataFrame):
+            validate_labels('Cell type', initial_proportions.columns, references[names[0]].index)
         if n_components is not None and n_components != k:
             raise ValueError('K must match the number of reference types')
         bs = []

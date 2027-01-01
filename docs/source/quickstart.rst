@@ -55,15 +55,21 @@ By default, the script saves the following files in ``outputs/quick_start/``.
      - A 3 × 60 matrix of gene profiles. Each row describes one component and sums to
        one.
    * - ``fit/seed_1/diagnostics.json``
-     - The convergence status, objective value, and KKT residuals for the final fit,
-       along with diagnostics for each initialization.
+     - The convergence status, final objective and diagnostics for each initialization.
+       The flags ``final_P_KKT_pass``, ``final_B_KKT_pass`` and ``final_all_KKT_pass``
+       show whether the final fit met the KKT tolerances for each matrix and for both.
+   * - ``fit/seed_1/history.csv``
+     - One row per outer iteration of the final fit. Read ``p_kkt_max`` and
+       ``b_kkt_max`` in the last row for the final KKT residuals of the spot weights
+       and component profiles, respectively.
    * - ``fit/COMPLETE.json``
      - The overall run status. A status of ``passed`` means that all three initial fits
        and the final refinement converged.
    * - ``fit/config.json``, ``fit/calibration.json``
      - The settings used for this run and the calibrated spatial penalty coefficient.
 
-Read the first five rows of ``P.csv`` in Python and check their sums.
+Read the first five rows of ``P.csv`` in Python, check their sums and inspect the
+final residuals in ``history.csv``.
 
 .. code-block:: python
 
@@ -72,6 +78,8 @@ Read the first five rows of ``P.csv`` in Python and check their sums.
    weights = pd.read_csv("outputs/quick_start/fit/seed_1/P.csv", index_col=0)
    print(weights.head())
    print(weights.sum(axis=1).head())
+   history = pd.read_csv("outputs/quick_start/fit/seed_1/history.csv")
+   print(history[["p_kkt_max", "b_kkt_max"]].tail(1))
 
 Read across a row to see how the three components share the fitted RNA signal at one
 spot. For example, a weight of 0.40 means that the model attributes 40% of the RNA

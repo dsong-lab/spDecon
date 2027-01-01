@@ -58,6 +58,15 @@ def main():
             assert len(diag['branch_diagnostics']) == 3
             assert all(d['device'] == 'cpu' and d['converged']
                        for d in diag['branch_diagnostics'].values())
+            history = pd.read_csv(output/'seed_1/history.csv')
+            assert len(history) == diag['outer_iterations']
+            last = history.iloc[-1]
+            solver = json.loads((output/'config.json').read_text())['final_optimizer']
+            for block in ('p', 'b'):
+                residual = last[f'{block}_kkt_max']
+                assert np.isfinite(residual) and residual >= 0
+                assert diag[f'final_{block.upper()}_KKT_pass'] == (residual <= solver[f'{block}_kkt_tolerance'])
+            assert diag['final_all_KKT_pass'] == last['all_kkt_pass']
             p = pd.read_csv(output/'seed_1/P.csv', index_col=0)
             b = pd.read_csv(output/'seed_1/B.csv', index_col=0)
             assert p.shape == (72, 3) and b.shape == (3, 60)

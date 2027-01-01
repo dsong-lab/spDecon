@@ -4,7 +4,7 @@ import numpy as np
 import pandas as pd
 import torch
 
-from ._joint import JointFit, device_name, validate_counts
+from ._joint import JointFit, device_name, validate_counts, validate_labels, validate_spot_order
 
 
 def fit_reference_consensus(counts, reference_profiles, *, random_state=0, verbose=True):
@@ -71,6 +71,10 @@ def _validate(counts, n_components, reference_profiles, gene_ids,
     if gene_ids is not None:
         left = _ids(gene_ids, y.shape[1], "gene_ids")
         right = _ids(reference_gene_ids, y.shape[1], "reference_gene_ids")
+        if isinstance(counts, pd.DataFrame) and left != list(counts.columns):
+            raise ValueError("gene_ids must match the count columns in the same order")
+        if isinstance(reference_profiles, pd.DataFrame) and right != list(reference_profiles.columns):
+            raise ValueError("reference_gene_ids must match the reference columns in the same order")
         if left != right:
             raise ValueError("counts and reference gene IDs/order differ; align explicitly before fitting")
     if not np.isfinite(reference_floor) or not 0 < reference_floor < 1 / y.shape[1]:
@@ -175,6 +179,10 @@ def fit_reference(counts, reference_profiles, *, gene_ids=None, reference_gene_i
     k = len(reference_profiles)
     y, r, smoothed, checked = _validate(counts, k, reference_profiles, gene_ids,
                                        reference_gene_ids, reference_floor)
+    if isinstance(initial_proportions, pd.DataFrame):
+        validate_spot_order(counts, initial_proportions)
+        validate_labels("Cell type", initial_proportions.columns,
+                        reference_profiles.index if isinstance(reference_profiles, pd.DataFrame) else None)
     device = device_name(device)
     if verbose:
         print(f"[spDecon:reference] optimization started | spots={len(y)} K={k} "
@@ -214,9 +222,18 @@ def fit_reference(counts, reference_profiles, *, gene_ids=None, reference_gene_i
 
 
 def cell_fractions(signal_weights, reference_signal_per_cell):
-    """Optional reference-yield conversion; use yields from the fitted panel."""
+    """Return a spot-by-type array using per-cell yields from the fitted panel.
+
+    DataFrame columns and the yield Series index must identify the same cell
+    types in the same order. Unlabeled arrays are interpreted positionally.
+    """
+    weight_types = signal_weights.columns if isinstance(signal_weights, pd.DataFrame) else None
+    yield_types = reference_signal_per_cell.index if isinstance(reference_signal_per_cell, pd.Series) else None
+    validate_labels("Cell type", weight_types, yield_types)
     p, yields = np.asarray(signal_weights, float), np.asarray(reference_signal_per_cell, float)
-    if p.ndim != 2 or yields.shape != (p.shape[1],) or not np.isfinite(yields).all() or (yields <= 0).any():
+    if p.ndim != 2 or min(p.shape) == 0:
+        raise ValueError('Signal weights must be a nonempty spot-by-type matrix')
+    if yields.shape != (p.shape[1],) or not np.isfinite(yields).all() or (yields <= 0).any():
         raise ValueError('One finite positive reference yield is required per type')
     if not np.isfinite(p).all() or (p < 0).any() or (p.sum(1) <= 0).any():
         raise ValueError('Invalid signal weights')

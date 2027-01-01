@@ -5,7 +5,7 @@ import torch
 from sklearn.neighbors import NearestNeighbors
 
 from .config import SolverConfig
-from ._joint import device_name
+from ._joint import device_name, validate_spot_order
 from .model import _tv_energy_gradient, fit_spdecon
 
 ALPHA_S = .05
@@ -15,6 +15,9 @@ CALIBRATION_SEED = 1
 
 def spatial_graph(xy, blocks):
     """The selected symmetric 4NN graph, built separately within each section."""
+    validate_spot_order(xy, blocks)
+    if np.any(pd.isna(blocks)):
+        raise ValueError('Each spot must have one nonempty section/block ID')
     xy, blocks = np.asarray(xy, dtype=float), np.asarray(blocks, dtype=str)
     if xy.ndim != 2 or xy.shape[1] != 2 or not np.isfinite(xy).all():
         raise ValueError('Coordinates must be a finite N x 2 matrix')

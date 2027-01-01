@@ -23,6 +23,12 @@ tables. The coordinate table must contain the same spot IDs and coordinate colum
 ``x,y``. A reference table has one row per cell type. Align its feature columns to the
 count table by name and order before fitting.
 
+When you supply pandas objects, keep spot IDs unique and in the same order across
+measurements, coordinates, section labels and initial weights. For fixed-reference
+fits, the columns of any initial weight DataFrame must also follow the cell types
+in the reference index. If you supply gene IDs explicitly to ``fit_reference``,
+they must match the corresponding DataFrame columns in order.
+
 Core reference-free command
 ---------------------------
 
@@ -203,6 +209,7 @@ using the target coordinates and section labels in that same spot order.
 
 .. code-block:: python
 
+   import pandas as pd
    from spDecon.reference_spatial import fit
    from spDecon.reference import cell_fractions
    from spDecon.spatial import spatial_graph
@@ -213,7 +220,9 @@ using the target coordinates and section labels in that same spot order.
    p, b, history, diagnostics = fit(
        x, reference, i, j, weights, strength=0.,
        max_steps=100000, tolerance=1e-10, verbose=True)
-   fractions = cell_fractions(p, reference.sum(axis=1).to_numpy())
+   signal = pd.DataFrame(p, index=x.index, columns=reference.index)
+   yields = reference.sum(axis=1)
+   fractions = cell_fractions(signal, yields)
 
 ``reference``
    Supply a ``K × G`` matrix of unnormalized per-cell signals, with one row per cell
@@ -235,6 +244,13 @@ normalized reference profiles. To estimate cell fractions, ``cell_fractions`` di
 each weight by the corresponding per-cell yield and rescales the fractions at each spot
 to sum to one. Save the two estimates separately with ``adata.obsm["spDecon"] = p`` and
 ``adata.obsm["spDecon_cell_fractions"] = fractions``.
+
+With a weight DataFrame and a yield Series, ``cell_fractions`` checks that the
+column labels and Series index contain the same unique cell types in the same
+order. A mismatch raises ``ValueError``. If the types agree but their order
+differs, use ``yields.loc[signal.columns]`` to put the yields in weight order.
+If either input is an unlabeled array, the function pairs values by position.
+It returns a NumPy array in the original spot and cell-type order.
 
 The :doc:`reference-based tutorial <notebooks/02_reference_based>` shows how to build
 and export ``reference_adata`` from annotated single-cell counts. Compute profiles on
@@ -599,7 +615,8 @@ in ``X``. Choose ``K`` and prepare ``feature_links.csv`` before fitting.
 ``assay_weights``
    If supplied, list positive weights in the order of the assays in the dictionary. By
    default, the model rescales the measurements so that each assay contributes the same
-   total signal.
+   total signal. A pandas Series must use the assay names as its index in dictionary
+   order.
 ``references``
    To use fixed profiles, supply one reference table per assay in a dictionary. Keep
    the same cell types in the same order across tables and align each table's features
