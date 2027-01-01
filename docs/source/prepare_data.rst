@@ -146,7 +146,8 @@ protein_adata[rna_adata.obs_names].copy()``.
 Store the aligned objects together, for example as ``assays = {"RNA": rna_adata,
 "protein": protein_adata}``. For a joint fit, ``links`` identifies the RNA and protein
 features that correspond to one another. Features without a match still contribute to
-the fit.
+the fit. In :doc:`Tutorial 06 <notebooks/06_joint_multiomics>`, set ``ETA=0`` to skip
+``feature_links.csv`` and estimate shared spot weights without feature links.
 
 .. _joint-design-tutorial:
 

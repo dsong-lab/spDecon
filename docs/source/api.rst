@@ -413,9 +413,11 @@ morphology profiles (``K × 32``) are available in
 ``result.extra["morphology_profiles"]``.
 
 The :doc:`histology tutorial <notebooks/03_histology>` shows how to fit both models
-using a registered H&E image or precomputed morphology features. It plots the
-image-guided maps and saves both sets of weights. The G2 figure illustrates a previous
-analysis. Running the notebook requires your own inputs and generates new results.
+using a registered H&E image or precomputed morphology features. It pairs components
+by RNA profile similarity and plots RNA-only and RNA + H&E maps side by side on a
+shared scale. Both weight matrices retain their original column order. The G2 figures
+illustrate a previous analysis. Running the notebook generates new results from your
+own inputs.
 
 Joint multi-sample fitting
 --------------------------
@@ -579,7 +581,8 @@ Joint multi-omics fitting
 Use ``fit_multiomics`` to estimate one set of component weights for paired assays
 measured at the same spots. This example assumes that ``assays`` maps ``"RNA"`` and
 ``"protein"`` to AnnData objects with matching spot order and the prepared measurements
-in ``X``. Choose ``K`` and prepare ``feature_links.csv`` before fitting.
+in ``X``. Choose ``K`` for your data. Supply ``feature_links.csv`` when ``eta > 0``
+or set ``eta=0`` to skip the file.
 
 .. code-block:: python
 
@@ -587,14 +590,16 @@ in ``X``. Choose ``K`` and prepare ``feature_links.csv`` before fitting.
    from spDecon.multiomics import fit_multiomics
 
    modalities = {name: assay.to_df() for name, assay in assays.items()}
-   # One row per corresponding feature pair; columns match the assay names.
-   pairs = pd.read_csv("feature_links.csv", dtype=str)
-   links = {name: pairs[name].tolist() for name in assays}
+   eta = 10.
+   links = None
+   if eta > 0:
+       pairs = pd.read_csv("feature_links.csv", dtype=str)
+       links = {name: pairs[name].tolist() for name in assays}
    result = fit_multiomics(
        modalities, n_components=K, links=links,
        coordinates=assays["RNA"].obsm["spatial"],
        sections=assays["RNA"].obs["section_id"].to_numpy(),
-       eta=10., spatial_weight=.05, random_state=0, device="auto")
+       eta=eta, spatial_weight=.05, random_state=0, device="auto")
 
 ``modalities``
    Supply one ``N × G_assay`` matrix per assay in a dictionary. The assays may have

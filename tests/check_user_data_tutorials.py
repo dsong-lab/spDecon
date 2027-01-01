@@ -105,9 +105,39 @@ def main():
                 if notebook.name.startswith('04_'):
                     weights = list(ns['fits'].values())
                 elif notebook.name.startswith('03_'):
-                    weights = [ns['he'].proportions, ns['rna'].proportions]
+                    rna, he = ns['rna'].proportions, ns['he'].proportions
+                    weights = [rna, he]
+                    saved = ad.read_h5ad(path / 'outputs/histology/deconvolved.h5ad')
+                    np.testing.assert_array_equal(saved.obsm['spDecon_RNA'], rna)
+                    np.testing.assert_array_equal(saved.obsm['spDecon_HE'], he)
+                    assert ns['axes'].shape == (3, 2)
+                    np.testing.assert_array_equal(np.sort(ns['he_ids']), np.arange(3))
+                    for i, j in enumerate(ns['he_ids']):
+                        left, right = ns['axes'][i]
+                        assert left.get_title() == f'RNA-only · C{i+1}'
+                        assert right.get_title() == f'RNA + H&E · C{j+1}'
+                        for ax, values in ((left, rna[:, i]), (right, he[:, j])):
+                            points = ax.collections[0]
+                            np.testing.assert_allclose(points.get_offsets(), ns['xy'])
+                            np.testing.assert_allclose(points.get_array(), values)
+                            assert points.get_clim() == (0, 1)
+                    print('PASS: paired maps share coordinates and scale, with original weight order on disk.')
                 else:
                     weights = [ns['p']]
+                if notebook.name.startswith('06_'):
+                    assert 'matched_indices' in ns['result'].extra
+                    (inputs / 'feature_links.csv').unlink()
+                    with contextlib.redirect_stdout(log):
+                        with np.testing.assert_raises_regex(FileNotFoundError, 'feature_links.csv'):
+                            exec(compile(codes[1], notebook.name, 'exec'), ns)
+                        # Reuse the session to catch links left over from the positive-ETA fit.
+                        ns['ETA'] = 0
+                        for code in codes[1:3]:
+                            exec(compile(code, notebook.name, 'exec'), ns)
+                    assert ns['links'] is None and 'matched_indices' not in ns['result'].extra
+                    assert ns['result'].diagnostics['eta'] == 0
+                    weights.append(ns['p'])
+                    print('PASS: ETA > 0 requires feature links and ETA=0 fits without the CSV.')
                 for p in weights:
                     assert p.shape == (72, 3) and np.isfinite(p).all() and (p >= 0).all()
                     np.testing.assert_allclose(p.sum(1), 1, atol=2e-6, rtol=0)
