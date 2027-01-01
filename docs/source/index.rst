@@ -1,59 +1,72 @@
 Overview
 ========
 
-spDecon estimates spatial molecular mixtures across RNA, histology, samples and
-paired assays. Use this page to choose an analysis.
+spDecon identifies recurring patterns of gene expression or protein abundance across a
+tissue. At each spot, it estimates how much each pattern contributes to the measured
+signal.
 
 .. container:: hero
 
-   **Learn tissue components, estimate reference-defined mixtures, and compare
-   spatial structure across measurements.**
+   **Do you have a single-cell reference?**
 
-   spDecon uses a common Poisson/KL factorization with simplex-constrained weights
-   and profiles. Spatial regularization and task-specific terms extend the same
-   model to histology, multiple samples and paired assays.
+   With a reference, you can estimate how much of the RNA signal at each spot comes from
+   each known cell type. Without a reference, spDecon learns the expression patterns
+   directly from your data and maps where each pattern is most prominent.
+
+   You can also use tissue images to guide the analysis, study several sections together,
+   or compare and integrate paired RNA and protein data.
 
 .. figure:: _static/figures/Figure_1_decon.png
    :alt: Overview of spDecon: reference-free, reference-based, histology-guided, multi-sample and multi-omics deconvolution.
    :width: 100%
    :target: _static/figures/Figure_1_decon.png
 
-   Overview of spDecon. Click the figure to view it at full resolution.
+   Click the figure to view it at full resolution.
 
-Install and verify the environment with :doc:`installation`, then run your first
-example in :doc:`quickstart`. For real inputs, follow :doc:`prepare_data` and one
-of the six workflows in :doc:`tutorial`.
+The workflows share a Poisson model that describes each spot as a mixture of molecular
+profiles. Generalized Kullback–Leibler (KL) divergence measures how well the mixture
+fits the data. Spatial regularization encourages nearby spots to have similar component
+weights.
+
+To try spDecon, follow the :doc:`installation instructions <installation>` and run the
+example in :doc:`quickstart`. To analyze your own data, start with :doc:`prepare_data`
+and choose one of the six workflows in :doc:`tutorial`.
 
 .. list-table:: Choose an analysis
    :header-rows: 1
    :widths: 25 43 32
 
    * - Analysis
-     - Use when
+     - Analysis goal
      - Tutorial
    * - Reference-free
-     - You have counts and want to learn components and their molecular profiles.
-     - :doc:`Learn components <notebooks/01_reference_free>`
+     - Discover expression patterns without a reference and map their contributions
+       across the tissue.
+     - :doc:`Discover spatial components <notebooks/01_reference_free>`
    * - Reference-based
-     - You have annotated reference cells or signatures and want named type contributions.
+     - Estimate how much signal each cell type contributes using annotated reference
+       cells or cell-type profiles.
      - :doc:`Use a fixed reference <notebooks/02_reference_based>`
    * - Histology-guided
-     - You have registered H&E and want morphology to guide the RNA fit.
-     - :doc:`Extract and integrate morphology <notebooks/03_histology>`
+     - Use a registered H&E image to guide the RNA fit and see how the resulting maps
+       change.
+     - :doc:`Incorporate tissue morphology <notebooks/03_histology>`
    * - Cross-modality comparison
-     - You want to compare structures inferred separately from paired assays.
-     - :doc:`Compare paired assays <notebooks/04_cross_modality>`
+     - Find out whether RNA and protein measurements reveal similar spatial patterns
+       when analyzed separately.
+     - :doc:`Compare independent fits <notebooks/04_cross_modality>`
    * - Joint multi-sample
-     - You have several sections and want shared profiles with sample or nested design effects.
-     - :doc:`Choose named design effects <notebooks/05_multisample>`
+     - Identify profiles shared across tissue sections and estimate how they vary among
+       samples or within donors.
+     - :doc:`Analyze multiple sections <notebooks/05_multisample>`
    * - Joint multi-omics
-     - You want paired assays to jointly estimate shared spatial component weights.
+     - Use paired RNA and protein measurements to estimate a single set of component
+       weights at each spot.
      - :doc:`Fit paired assays jointly <notebooks/06_joint_multiomics>`
 
-Source code and notebooks:
-`dsong-lab/spDecon <https://github.com/dsong-lab/spDecon>`_.
-spDecon is released under the
-`MIT License <https://github.com/dsong-lab/spDecon/blob/main/LICENSE>`_.
+The source code and notebooks are available at `dsong-lab/spDecon
+<https://github.com/dsong-lab/spDecon>`_ under the `MIT License
+<https://github.com/dsong-lab/spDecon/blob/main/LICENSE>`_.
 
 .. toctree::
    :hidden:

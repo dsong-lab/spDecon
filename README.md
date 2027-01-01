@@ -1,10 +1,16 @@
 # spDecon
 
-**spDecon** is a Python framework for spatial molecular deconvolution. It learns
-component profiles and spatial mixtures, supports fixed references and histology
-guidance, and jointly analyzes multiple samples or paired RNA–protein assays.
-Its core model, `Y ≈ diag(exposure) @ P @ B`, combines Poisson/KL reconstruction
-with spatial regularization.
+**spDecon** is a Python package for deconvolving spatial omics data. It
+identifies recurring molecular profiles and estimates how much each profile
+contributes to the signal at each spot. If you have a reference, you can
+estimate the contributions of known cell types. You can also use histology
+to guide the analysis, fit multiple tissue sections together, or combine
+paired RNA and protein measurements.
+
+The core model, `Y ≈ diag(exposure) @ P @ B`, describes each spot as a mixture
+of profiles (`B`) with spot-specific weights (`P`). It combines a Poisson
+reconstruction loss, expressed as generalized KL divergence, with a spatial
+penalty that encourages nearby spots to have similar weights.
 
 [Documentation](https://dsong-lab.github.io/spDecon/) ·
 [Tutorials](https://dsong-lab.github.io/spDecon/tutorial.html)
@@ -13,8 +19,9 @@ with spatial regularization.
 
 ## Installation
 
-Use Python 3.10. Fitting supports CPU and NVIDIA GPU; the study's reference-free
-and joint analyses used GPU acceleration.
+Use Python 3.10. The commands below install the NVIDIA GPU environment used
+for the reference-free and joint analyses in the study. For a CPU-only
+installation, comment out the GPU line and uncomment the CPU line.
 
 ```bash
 git clone https://github.com/dsong-lab/spDecon.git
@@ -30,23 +37,27 @@ python -m pip install --no-deps --no-build-isolation -e .
 python -m pip install -r requirements-notebooks.txt
 ```
 
-See the [installation guide](https://dsong-lab.github.io/spDecon/installation.html)
-for Conda and optional HIPT/UNI dependencies.
+The [installation guide](https://dsong-lab.github.io/spDecon/installation.html)
+also covers Conda and the optional dependencies for extracting image features
+with HIPT and UNI.
 
 ## Quick start
 
-Run a small generated dataset on CPU without downloading inputs:
+Run the example from the repository root. It generates a small synthetic
+dataset and fits the model on a CPU, so you can try spDecon without
+downloading data.
 
 ```bash
 python examples/quick_start.py
 ```
 
-See the [quick start guide](https://dsong-lab.github.io/spDecon/quickstart.html)
-for output files and interpretation.
+The [quick start guide](https://dsong-lab.github.io/spDecon/quickstart.html)
+explains how to check convergence and interpret the fitted weights and profiles.
 
-Run reference-free deconvolution on a counts CSV (spots × genes) and a coordinate
-CSV (matching spot IDs with `x,y` columns). Both files use spot IDs in the first
-column.
+To run a reference-free analysis on your own data, prepare two CSV files.
+In `X.csv`, each row represents a spot and each column a gene. In `coords.csv`,
+the columns `x` and `y` give the location of each spot. Use the first column
+of both files for the same set of spot IDs.
 
 ```bash
 python run_spdecon.py core \
@@ -54,20 +65,22 @@ python run_spdecon.py core \
   --k 11 --device auto --seeds 1 3 5 --deterministic --output runs/example
 ```
 
-`--device auto` uses CUDA when available and CPU otherwise. Select `--device cpu`
-or `--device cuda` explicitly to choose the fitting device.
+With `--device auto`, spDecon uses CUDA when available and falls back to
+the CPU. To select a device explicitly, use `--device cpu` or `--device cuda`.
 
-The output includes component weights, profiles and optimization history.
-Fitting prints the current objective, KKT residuals and final convergence status.
-See the [model](https://dsong-lab.github.io/spDecon/model.html) and
-[Python API](https://dsong-lab.github.io/spDecon/api.html) for the other modes.
+During fitting, spDecon reports the objective value and KKT residuals so you
+can monitor progress. It reports whether the fit converged and saves the
+component weights, profiles, and optimization history. For other analyses,
+see the [model description](https://dsong-lab.github.io/spDecon/model.html)
+and [Python API](https://dsong-lab.github.io/spDecon/api.html).
 
 ## Tutorials
 
-The six notebooks use your own AnnData (`.h5ad`) files. Edit the input paths and
-model settings, then run the loading, fitting and plotting cells. See the
+Each notebook shows how to load your own AnnData (`.h5ad`) files, fit a
+model, and visualize the results. Check the
 [input guide](https://dsong-lab.github.io/spDecon/prepare_data.html#anndata-input)
-for the required counts, coordinates and metadata.
+for the required counts, coordinates, and metadata. Then update the file paths
+and model settings in the notebook you choose.
 
 | Workflow | Notebook |
 |---|---|
@@ -78,15 +91,15 @@ for the required counts, coordinates and metadata.
 | Joint multi-sample | [05](tutorials/05_multisample.ipynb) |
 | Joint multi-omics | [06](tutorials/06_joint_multiomics.ipynb) |
 
-The [H&E tutorial](tutorials/03_histology.ipynb) also covers extracting HIPT/UNI
-embeddings and using the resulting morphology features in spDecon.
+The [H&E tutorial](tutorials/03_histology.ipynb) also shows how to extract
+HIPT and UNI embeddings from a registered image and convert them into
+morphology features for spDecon.
 
 ## Citation
 
-If you use **spDecon** in your research, please cite our preprint:
+If you use **spDecon** in your research, please cite the following preprint.
 
 Su Xu, Shuaiqi Li, Shaoyu Li, Dongyuan Song (2026). **spDecon: a simple, unified model for spatial omics deconvolution.** *bioRxiv*. [doi:10.64898/2026.12.03.771269](https://doi.org/10.64898/2026.12.03.771269)
-
 
 ## License
 

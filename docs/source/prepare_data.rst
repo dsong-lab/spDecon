@@ -1,19 +1,19 @@
 Prepare your data
 =================
 
-Prepare counts, identifiers and metadata before fitting. For a first run without
-your own files, use :doc:`quickstart`. The six :doc:`tutorial` notebooks show the
-complete workflow-specific loading and fitting code.
+Start by checking where your counts, spot coordinates, and sample labels are stored.
+The six notebooks in :doc:`tutorial` show how to load these inputs and fit each model.
+To try spDecon before preparing your own files, start with :doc:`quickstart`.
 
 .. _anndata-input:
 
 AnnData fields
 --------------
 
-Use one ``AnnData`` object per assay, with **spatial locations in rows and
-features in columns**. A location may be a measured capture spot or a constructed
-pseudo-spot. Keep unique spot and feature IDs. The conventions below apply to all
-six notebooks; ``N`` denotes locations and ``G`` denotes features.
+Use one ``AnnData`` object per assay, with **one row per spatial location and one
+column per feature**. A location can be a measured capture spot or a pseudo-spot
+constructed by pooling cells. Give each spot and each feature a unique ID. In the table
+below, ``N`` is the number of locations and ``G`` is the number of features.
 
 .. list-table:: Input fields
    :header-rows: 1
@@ -24,30 +24,35 @@ six notebooks; ``N`` denotes locations and ``G`` denotes features.
      - Contents
    * - ``adata.X``
      - ``N × G``
-     - Raw counts, or the explicitly prepared nonnegative assay measurements
-       described in the notebook. Each location needs positive total signal.
+     - Raw RNA counts or the nonnegative measurements specified for your assay. Every
+       spot must have a positive total signal.
    * - ``adata.obs_names`` / ``adata.var_names``
      - ``N`` / ``G``
-     - Spot IDs / gene or protein names, in matrix order.
+     - Spot IDs in row order and gene or protein names in column order.
    * - ``adata.obsm["spatial"]``
      - ``N × 2``
-     - Spatial coordinates used to construct the graph, in a common coordinate
+     - Coordinates used to identify neighboring spots. Use a consistent coordinate
        system within each section.
    * - ``adata.obs["section_id"]``
      - ``N``
-     - Physical section IDs; graph edges stay within sections. A single section
-       can use the same ID for every spot.
+     - A distinct ID for each physical section. All spots in one section share its ID
+       so that the graph connects neighbors only within that section.
    * - Design columns in ``adata.obs``
      - ``N`` each
-     - Categorical labels selected by ``effects`` for joint samples,
-       such as sample, donor or visit. The CRC study example uses subject_id
-       and condition.
+     - For multi-sample analyses, the categorical labels specified in ``effects``, such
+       as sample, donor, or visit. The colorectal cancer (CRC) example uses
+       ``subject_id`` and ``condition``.
    * - ``adata.obsm["morphology"]``
      - ``N × 32``
-     - Histology only: HIPT and UNI visual-word frequencies. Each 16-column
-       block sums to 0.5. These are derived features, not the raw embeddings.
+     - For histology-guided analyses, the frequencies of 16 visual words from each of
+       the HIPT and UNI encoders. Each 16-column block sums to 0.5.
 
-**Read an existing file:**
+**Read an existing file**
+
+The example below assumes that ``adata.X`` contains raw counts. If you have already
+normalized or log-transformed ``X``, read the original counts from the layer where you
+saved them. For a layer named ``counts``, use ``counts = adata.to_df(layer="counts")``
+in place of ``counts = adata.to_df()``.
 
 .. code-block:: python
 
@@ -59,19 +64,22 @@ six notebooks; ``N`` denotes locations and ``G`` denotes features.
    y = np.array(counts, dtype=float, order="F")
    xy = adata.obsm["spatial"]
 
-If ``X`` contains normalized or log-transformed RNA, use a stored raw-count
-layer instead: ``counts = adata.to_df(layer="counts")``. Do not pass log expression
-to the fitting functions. ``to_df`` also converts a sparse matrix to a dense
-DataFrame, preserving its spot and feature order; fitting requires memory for
-the dense matrix. See the `AnnData conversion documentation
+Fit the RNA model to raw counts. The ``to_df`` method preserves the order of spots and
+features and converts sparse input to a dense DataFrame. For large datasets, check that
+you have enough memory for the dense matrix before converting it. See the `AnnData
+conversion documentation
 <https://anndata.readthedocs.io/en/stable/generated/anndata.AnnData.to_df.html>`_.
 
-**Create an object from CSV files:** ``counts.csv`` has spot IDs in its first
-column and genes in the remaining columns; ``coordinates.csv`` has spot IDs
-and ``x,y`` columns.
+**Create an object from CSV files**
+
+If you are starting from CSV files, list spot IDs in the first column of both files.
+The remaining columns of ``counts.csv`` contain one gene each, and ``coordinates.csv``
+contains the ``x`` and ``y`` coordinates. The example reorders the coordinates to match
+the count matrix.
 
 .. code-block:: python
 
+   import anndata as ad
    import pandas as pd
 
    counts = pd.read_csv("counts.csv", index_col=0)
@@ -81,62 +89,81 @@ and ``x,y`` columns.
    adata.obs["section_id"] = "section_1"
    adata.write_h5ad("sample.h5ad")
 
+This example saves the result as ``sample.h5ad``. Use that filename when you open the
+file in a tutorial, or rename it to match the notebook's input.
+
 Reference profiles
 ------------------
 
-Start from a cells × genes single-cell AnnData with raw counts and cell-type
-labels in ``obs``. The :doc:`reference-based tutorial
-<notebooks/02_reference_based>` builds per-type profiles, selects the COSG
-top50 marker union, aligns genes to the target and saves ``reference.h5ad``.
-It uses the study's cell-balanced profiles by default; set
-``BALANCE_REFERENCE=False`` for arithmetic raw-count means. Both retain
-unnormalized per-cell signals for cell-fraction conversion. An existing
-types × genes reference can be loaded with ``BUILD_REFERENCE=False``.
+If you have annotated single cells, start with a cells-by-genes AnnData object
+containing raw counts and a cell-type label for every cell in ``obs``. The
+:doc:`reference-based tutorial <notebooks/02_reference_based>` builds one profile per
+cell type, selects up to 50 markers per type with COSG, and combines the selected genes
+into a single panel. It orders the genes to match the target and saves the profiles in
+``reference.h5ad``.
+
+By default, each cell contributes equally to the shape of its cell-type profile, as in
+the study. To use the arithmetic mean of the raw counts instead, set
+``BALANCE_REFERENCE=False``. Both methods preserve the per-cell signal needed to
+estimate cell fractions. If you already have a reference with cell types in rows and
+genes in columns, set ``BUILD_REFERENCE=False`` to load it directly.
 
 Registered images and morphology
 --------------------------------
 
-Provide a registered H&E image and spot centers in original image
-pixels to ``extract_histology``. Store its aligned output in
-``adata.obsm["morphology"]``. Image-pixel coordinates can be stored separately
-in ``adata.obsm["spatial_image"]``; do not substitute array-grid coordinates
-when extracting image patches. Also supply the image resolution
-(``microns_per_pixel``) and capture radius in original pixels (``radius_pixels``).
-The histology notebook includes both encoder steps.
+To extract morphology features, pass a registered H&E image and the spot centers to
+``extract_histology``. Express the centers and capture radius (``radius_pixels``) in
+pixels of the original image. Specify the image resolution in micrometers per pixel
+(``microns_per_pixel``).
+
+The array coordinates used to build the spatial graph may differ from the pixel
+coordinates used to extract image patches. You can store the latter separately in
+``adata.obsm["spatial_image"]``. Once you have aligned the extracted features by spot
+ID, store them in ``adata.obsm["morphology"]``. The :doc:`histology tutorial
+<notebooks/03_histology>` shows how to run both encoders.
 
 Multiple sections
 -----------------
 
-Concatenate sections along the observation axis, using a common gene panel and
-unique spot IDs. Store ``section_id`` and the chosen
-design labels in ``adata.obs``; pass that table as ``metadata`` and specify
-``effects``. One grouping level gives flat deviations; a parent and child
-give two nested levels. Patient/condition is the CRC study example's configuration.
-See :ref:`joint-design-tutorial`.
+Use the same gene panel for every section and make spot IDs unique across sections.
+Combine the sections by stacking their rows. In ``adata.obs``, record the physical
+section for each spot in ``section_id`` and add a column for each grouping variable in
+your design.
+
+Pass ``adata.obs`` as ``metadata`` and use ``effects`` to specify which groups can have
+different profiles. For example, the CRC study allows profiles to vary across patients
+and across conditions within each patient. See :ref:`Choose a multi-sample design
+<joint-design-tutorial>` for examples of both single-level and nested designs.
 
 Paired assays and feature links
 -------------------------------
 
-Keep a dictionary such as
-``assays = {"RNA": rna_adata, "protein": protein_adata}``. Objects share
-identical spot IDs in identical order but may have different feature panels.
-Align protein rows with ``protein_adata = protein_adata[rna_adata.obs_names].copy()``
-before constructing the dictionary. ``links`` identifies corresponding
-RNA/protein features; unmatched features remain in the model.
+Paired assays can measure different features, but each row must refer to the same spot
+in both assays. Check that the two objects have the same set of unique spot IDs. Then
+reorder the protein measurements to match the RNA measurements with ``protein_adata =
+protein_adata[rna_adata.obs_names].copy()``.
+
+Store the aligned objects together, for example as ``assays = {"RNA": rna_adata,
+"protein": protein_adata}``. For a joint fit, ``links`` identifies the RNA and protein
+features that correspond to one another. Features without a match still contribute to
+the fit.
 
 .. _joint-design-tutorial:
 
 Choose a multi-sample design
 ----------------------------
 
-Use the metadata to define the profile variation you want to model. For
-sample-specific deviations, one effect is sufficient:
+Use ``effects`` to describe how you expect molecular profiles to vary across groups. To
+estimate a separate deviation from the shared profile for each sample, specify a single
+effect.
 
 .. code-block:: python
 
    effects = {"sample": {"column": "sample_id", "penalty": 10.}}
 
-For visits nested within donors:
+If the same donors were measured at several visits, use two nested effects. The first
+captures differences among donors. The second captures differences among visits within
+each donor.
 
 .. code-block:: python
 
@@ -145,13 +172,14 @@ For visits nested within donors:
        "visit": {"column": "timepoint", "parent": "donor", "penalty": 20.},
    }
 
-Pass this dictionary to ``fit_multisample(..., effects=effects)``. Change the
-names and columns to match your metadata. ``parent`` refers to an effect key;
-the same visit label in different donors has a separate within-donor deviation.
-The current interface supports one flat effect or two nested effects. The
-:doc:`multi-sample notebook <notebooks/05_multisample>` shows how to fit your own
-sections with these design labels. See :doc:`api` for output labels,
-centering constraints and the JSON command-line interface.
+Pass the dictionary to ``fit_multisample(..., effects=effects)``. Each ``column``
+refers to a field in your metadata. The ``parent`` value names another effect in the
+dictionary. In this example, visits labeled ``early`` in two donors have separate
+deviations because each visit belongs to a different donor.
 
-Next, open the corresponding workflow in :doc:`tutorial`. Function parameters
-and output formats are documented in :doc:`api`.
+spDecon supports one grouping level or two nested levels. The :doc:`multi-sample
+notebook <notebooks/05_multisample>` shows how to fit the model to your own sections.
+See :doc:`api` for output labels, centering constraints, and the JSON format for
+command-line analyses.
+
+Once your data are ready, choose a workflow in :doc:`tutorial`.

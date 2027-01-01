@@ -1,18 +1,22 @@
 Installation
 ============
 
-spDecon supports **CPU and NVIDIA GPU** fitting. The study's reference-free and
-joint analyses used GPUs. CPU fitting runs the same models and is suitable for
-smaller datasets, including pseudo-spots and non-spatial bulk mixtures; large
-datasets and image feature extraction benefit from a GPU. CPU and GPU fits can
-differ numerically.
+You can run spDecon on a **CPU or an NVIDIA GPU**. A CPU is usually sufficient for
+small datasets, including synthetic spots and bulk samples without spatial coordinates.
+A GPU can speed up larger analyses and image feature extraction. The study used GPUs
+for the reference-free and joint analyses. The same models run on a CPU, although
+numerical results may differ across devices.
 
-The analysis environment uses **Python 3.10.14 on Linux x86_64**, PyTorch 2.10.0,
-NumPy 1.26.4 and SciPy 1.13.1. The GPU environment uses CUDA 12.8; the CPU setup
-installs a CPU-only PyTorch build and does not require CUDA.
+The study environment used **Python 3.10.14 on Linux x86_64**, PyTorch 2.10.0, NumPy
+1.26.4, and SciPy 1.13.1. The GPU installation uses CUDA 12.8. The CPU installation
+uses a CPU-only build of PyTorch and requires no CUDA installation.
 
 Install the pinned analysis environment
 ---------------------------------------
+
+Choose one set of dependencies. The commands below install the GPU version by default.
+For a CPU-only installation, comment out the line that installs
+``requirements.lock.txt`` and uncomment the line for ``requirements-cpu.txt``.
 
 .. code-block:: bash
 
@@ -28,8 +32,9 @@ Install the pinned analysis environment
    python -m pip install --no-deps --no-build-isolation -e .
    python -m pip install -r requirements-notebooks.txt
 
-Alternatively, use Conda for the pinned Python and GPU numerical dependencies.
-Activate ``spdecon-public`` before installing the package and notebook requirements:
+If you prefer Conda, use the environment file to install Python and the GPU
+dependencies at the versions used in the study. Activate ``spdecon-public`` before
+installing spDecon and the notebook dependencies.
 
 .. code-block:: bash
 
@@ -42,58 +47,70 @@ Activate ``spdecon-public`` before installing the package and notebook requireme
    python -m pip install --no-deps --no-build-isolation -e .
    python -m pip install -r requirements-notebooks.txt
 
-Open ``tutorials/*.ipynb`` in your preferred Jupyter interface or VS Code and
-select this environment's Python kernel. Set ``DATA_DIR`` to your own input folder
-and adjust the filenames and component count. The notebooks read ``.h5ad`` files
-and train new models; input requirements are described in :doc:`prepare_data`.
-Set ``VERBOSE=True`` for fitting progress and convergence status.
+Open a notebook from ``tutorials/`` in Jupyter or VS Code and select the Python kernel
+for the environment you just created. Each notebook fits a new model to your ``.h5ad``
+files. Set ``DATA_DIR`` to your input folder and update the filenames and model
+settings. See :doc:`prepare_data` for the required fields. Set ``VERBOSE=True`` to
+monitor fitting and convergence.
 
-**Device selection:** use ``--device auto`` in the command line or
-``DEVICE="auto"`` in notebooks to select CUDA when available and CPU otherwise.
-Use ``cpu`` to force CPU or ``cuda`` (optionally ``cuda:0``) for a specific GPU.
-The reference-based tutorial (02) uses its CPU solver and exposes ``MAX_STEPS``
-to limit optimization; ``K`` is determined by the number of reference cell types.
+**Choosing a device.** Use ``--device auto`` on the command line or ``DEVICE="auto"``
+in a notebook to use CUDA when available and the CPU otherwise. To choose a device
+yourself, use ``cpu``, ``cuda``, or a GPU identifier such as ``cuda:0``.
+
+Tutorial 02 uses a CPU solver. The reference determines the number of cell types
+(``K``), and ``MAX_STEPS`` sets the upper limit on optimization steps.
 
 Verify the environment
 ----------------------
 
-To check the full CPU pipeline after installation:
+Run the following check to verify that the full fitting procedure works on your CPU.
 
 .. code-block:: bash
 
    python tests/check_cpu_workflow.py
 
-The check fits synthetic pseudo-spots with calibrated spatial regularization and
-bulk mixtures without coordinates, including all three initializations,
-consensus and refinement. Then run :doc:`quickstart` to keep and inspect your
-first result, or use :doc:`prepare_data` for real inputs.
+The check fits two synthetic datasets. For the spatial example, it calibrates the
+strength of spatial regularization on simulated spots. For the bulk example, it fits
+mixtures without coordinates. Both examples run all three initializations, combine them
+into a consensus, and refine the fit.
+
+Continue to :doc:`quickstart` to save and explore your first result, or go to
+:doc:`prepare_data` to work with your own measurements.
 
 Optional H&E feature extraction
 -------------------------------
+
+If you already have a morphology matrix in the format described in :doc:`prepare_data`,
+you can skip this step. To extract features from a registered H&E image in the GPU
+environment, install the image dependencies.
 
 .. code-block:: bash
 
    python -m pip install -r requirements-histology.lock.txt
 
-For a CPU-only environment, use these commands instead:
+For the CPU-only environment, use the following two commands instead.
 
 .. code-block:: bash
 
    python -m pip install torchvision==0.25.0+cpu --index-url https://download.pytorch.org/whl/cpu
    python -m pip install -r requirements-histology.txt
 
-HIPT and UNI feature-extraction code is included in spDecon. Follow the histology
-notebook to place the two HIPT checkpoints in ``checkpoints/hipt/`` and request
-UNI access, then call ``spDecon.image_features.extract_histology`` with
-``checkpoint_dir="checkpoints/hipt"``. Supply your registered H&E image, capture
-centers, image resolution and capture radius, or a previously extracted morphology
-matrix. Encoder weights are obtained separately under their original terms.
+spDecon includes the code for both image encoders, HIPT and UNI. Obtain the pretrained
+weights separately under their respective licenses. The :doc:`histology notebook
+<notebooks/03_histology>` explains how to request access to UNI and where to place the
+two HIPT checkpoints in ``checkpoints/hipt/``.
+
+Call ``spDecon.image_features.extract_histology`` with
+``checkpoint_dir="checkpoints/hipt"``. Supply the registered H&E image, spot centers,
+image resolution, and capture radius. The function converts the image features into a
+morphology matrix with one row per spot.
 
 Build the website locally
 -------------------------
 
-Use a separate environment for documentation; it needs no GPU, numerical package
-or model data because the website renders notebook text and code without running fits.
+Use a separate environment to build the documentation. The build renders the notebook
+text and code without running the models, so you can build the site without a GPU,
+analysis dependencies, or study data.
 
 .. code-block:: bash
 
@@ -102,5 +119,5 @@ or model data because the website renders notebook text and code without running
    .docs-venv/bin/python tools/build_docs.py
    .docs-venv/bin/python -m http.server --directory docs/build/html 8000
 
-Open ``http://localhost:8000``. GitHub Actions uses the same build command and
-publishes ``docs/build/html`` to GitHub Pages.
+Open ``http://localhost:8000`` to preview the site. GitHub Actions runs the same build
+command and publishes ``docs/build/html`` to GitHub Pages.
