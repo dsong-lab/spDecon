@@ -2,7 +2,7 @@ Prepare your data
 =================
 
 Start by checking where your counts, spot coordinates, and sample labels are stored.
-The six notebooks in :doc:`tutorial` show how to load these inputs and fit each model.
+The six guides in :doc:`tutorial` show how to load these inputs and fit each model.
 To try spDecon before preparing your own files, start with :doc:`quickstart`.
 
 .. _anndata-input:

@@ -2,6 +2,14 @@
 
 Baseline campaign: 30 October 2026. Histology tutorial updated 31 October 2026.
 
+The [six study notebooks with results](https://dsong-lab.github.io/spDecon/tutorial.html)
+show the original code, printed summaries, tables and plots from
+[the study version](https://github.com/dsong-lab/spDecon/tree/96590b558b7d9a4fbcf31f301129596ed9a71c45).
+They ran with `RUN_FIT=False` and loaded eight saved fits. The copies under
+`docs/source/results/` include updated navigation and setup instructions and
+omit environment-specific import warnings. Use `tutorials/` on the main branch
+to fit new data.
+
 ## Current histology protocol
 
 The G2 tutorial calibrates and fits with the same HIPT/UNI morphology matrix.
@@ -12,8 +20,7 @@ therefore requires recalibration.
 
 `histology_uniform_metrics.csv` contains the updated manuscript scores for
 MOB, G2 and H1. `tutorial_metrics.csv` and `training_summary.csv` contain the
-recorded G2 readouts and saved-fit diagnostics. The public notebooks now fit
-user-provided data; these tables describe the study reproduction runs. These
+recorded G2 readouts and saved-fit diagnostics. These
 updates supersede the histology values in the
 30 October campaign tables below; those tables retain their original record.
 

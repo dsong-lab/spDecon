@@ -76,20 +76,21 @@ and [Python API](https://dsong-lab.github.io/spDecon/api.html).
 
 ## Tutorials
 
-Each notebook shows how to load your own AnnData (`.h5ad`) files, fit a
-model, and visualize the results. Check the
+Open a study notebook to see code, tables and figures from saved fits. To run
+a new analysis, use the last column and supply your own AnnData (`.h5ad`) files.
+Check the
 [input guide](https://dsong-lab.github.io/spDecon/prepare_data.html#anndata-input)
 for the required counts, coordinates, and metadata. Then update the file paths
 and model settings in the notebook you choose.
 
-| Workflow | Notebook |
-|---|---|
-| Reference-free | [01](tutorials/01_reference_free.ipynb) |
-| Reference-based | [02](tutorials/02_reference_based.ipynb) |
-| Histology-guided | [03](tutorials/03_histology.ipynb) |
-| Cross-modality | [04](tutorials/04_cross_modality.ipynb) |
-| Joint multi-sample | [05](tutorials/05_multisample.ipynb) |
-| Joint multi-omics | [06](tutorials/06_joint_multiomics.ipynb) |
+| Workflow | Notebook with results | Use your own data |
+|---|---|---|
+| Reference-free | [Mouse cerebellum](https://dsong-lab.github.io/spDecon/results/01_reference_free.html) | [01](tutorials/01_reference_free.ipynb) |
+| Reference-based | [Xenium lymph node](https://dsong-lab.github.io/spDecon/results/02_reference_based.html) | [02](tutorials/02_reference_based.ipynb) |
+| Histology-guided | [HER2ST G2](https://dsong-lab.github.io/spDecon/results/03_histology.html) | [03](tutorials/03_histology.ipynb) |
+| Cross-modality | [Renal cell carcinoma](https://dsong-lab.github.io/spDecon/results/04_cross_modality.html) | [04](tutorials/04_cross_modality.ipynb) |
+| Joint multi-sample | [Colorectal cancer](https://dsong-lab.github.io/spDecon/results/05_multisample.html) | [05](tutorials/05_multisample.ipynb) |
+| Joint multi-omics | [Visium tonsil](https://dsong-lab.github.io/spDecon/results/06_joint_multiomics.html) | [06](tutorials/06_joint_multiomics.ipynb) |
 
 The [H&E tutorial](tutorials/03_histology.ipynb) also shows how to extract
 HIPT and UNI embeddings from a registered image and convert them into
