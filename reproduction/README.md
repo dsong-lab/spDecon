@@ -2,7 +2,7 @@
 
 Baseline campaign: 30 October 2026. Histology tutorial updated 31 October 2026.
 
-The [six study notebooks with results](https://dsong-lab.github.io/spDecon/tutorial.html)
+The [six study notebooks with results](https://dsong-lab.github.io/spDecon/notebooks.html)
 show the original code, printed summaries, tables and plots from
 [the study version](https://github.com/dsong-lab/spDecon/tree/96590b558b7d9a4fbcf31f301129596ed9a71c45).
 They ran with `RUN_FIT=False` and loaded eight saved fits. The copies under

@@ -16,21 +16,6 @@ a { color: #246b94; }
 .hero p:last-child { margin-bottom: 0; }
 @media (max-width: 768px) { .wy-nav-content { padding: 1.5em; } }
 
-/* Make the study examples and the notebooks for new data easy to distinguish. */
-.rst-content table.tutorial-workflows { width: 100%; }
-.rst-content table.tutorial-workflows :is(th, td) {
-  white-space: normal;
-  vertical-align: middle;
-  padding: .75rem 1rem;
-}
-.rst-content table.tutorial-workflows th { background: var(--sp-blue); color: white; }
-.tutorial-workflows td:nth-child(2) a { font-size: 1rem; font-weight: 700; }
-.rst-content table.tutorial-workflows td p + p { margin-top: .28rem; color: #435565; }
-@media (max-width: 600px) {
-  .rst-content table.tutorial-workflows { table-layout: fixed; }
-  .rst-content table.tutorial-workflows :is(th, td) { padding: .6rem .35rem; overflow-wrap: anywhere; }
-}
-
 /* Large DataFrames scroll inside their output cell, even on a narrow screen. */
 .cell_output .output.text_html { overflow-x: auto; margin: 1rem 0; }
 .cell_output .output.stream pre { white-space: pre-wrap; overflow-wrap: anywhere; }

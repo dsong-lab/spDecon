@@ -77,5 +77,6 @@ The source code and notebooks are available at `dsong-lab/spDecon
    quickstart
    prepare_data
    tutorial
+   notebooks
    model
    api
