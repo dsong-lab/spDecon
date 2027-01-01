@@ -10,7 +10,22 @@ a { color: #246b94; }
 .rst-content table.docutils td { white-space: normal; vertical-align: top; }
 .rst-content .wy-table-responsive { overflow-x: auto; }
 .rst-content pre { font-size: 13px; line-height: 1.5; }
-.rst-content img { height: auto; }
+
+/* Sphinx sets both dimensions inline on notebook plots. Let the browser
+   preserve the source aspect ratio when either size limit takes effect. */
+.rst-content a.reference > img {
+  display: block;
+  margin-inline: auto;
+  width: auto !important;
+  height: auto !important;
+  max-width: min(100%, 52rem);
+  max-height: clamp(20rem, 75vh, 40rem);
+  cursor: zoom-in;
+}
+/* Leave room for the labels in the tall overview diagram. */
+#overview figure img { max-height: clamp(20rem, 85vh, 50rem); }
+#overview figcaption { margin-top: .5rem; text-align: center; }
+
 .rst-content .highlight { background: #f6f8fa; }
 .hero { padding: 20px 24px; margin: 22px 0; border-left: 4px solid var(--sp-teal); background: #f2f7f8; }
 .hero p:last-child { margin-bottom: 0; }
@@ -22,4 +37,3 @@ a { color: #246b94; }
 .cell_output .dataframe { font-size: .9rem; font-variant-numeric: tabular-nums; }
 .cell_output .dataframe thead { background: #eaf2f6; color: #264962; }
 .cell_output a.image-reference { display: block; margin: 1rem auto; text-align: center; }
-.cell_output a.image-reference img { cursor: zoom-in; }
